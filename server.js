@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const path = require('path');
 const { Pool } = require('pg');
+const QRCode = require('qrcode');
 
 const app = express();
 const PORT = process.env.PORT || 10000;
@@ -52,10 +53,8 @@ async function initSaaSDB() {
             );
         `);
 
-        // 1. ሁሉንም ፓስወርዶች ወደ 162127 ማዘመን
         await pgPool.query("UPDATE zm_cafes SET kitchen_pin = '162127'");
 
-        // 2. ሁለት ድርጅቶችን (ድርጅት 1: zema1 / demo እና ድርጅት 2: zema2) በራሱ መመዝገብ
         const twoCafes = [
             { slug: 'demo', name: 'ድርጅት 1 - ዜማ ካፌ (Zema Cafe 1)' },
             { slug: 'cafe2', name: 'ድርጅት 2 - ካልዲስ ላውንጅ (Cafe 2)' }
@@ -82,7 +81,7 @@ async function initSaaSDB() {
                 }
             }
         }
-        console.log('✅ 2 ድርጅቶች እና ፓስወርድ 162127 ተዘጋጅተዋል!');
+        console.log('✅ 2 ድርጅቶች፣ ፓስወርድ 162127 እና QR Generator ተዘጋጅተዋል!');
     } catch (e) {
         console.error('❌ DB Init Error:', e.message);
     }
@@ -90,6 +89,18 @@ async function initSaaSDB() {
 initSaaSDB();
 
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+
+// ================= 📷 REAL QR CODE GENERATOR API (100% SCANNABLE) =================
+app.get('/api/qr', async (req, res) => {
+    try {
+        const text = String(req.query.text || '').trim();
+        if (!text) return res.status(400).send('No text');
+        res.setHeader('Content-Type', 'image/png');
+        await QRCode.toFileStream(res, text, { width: 240, margin: 1 });
+    } catch (e) {
+        res.status(500).send('QR Error');
+    }
+});
 
 app.get('/api/cafe/:slug', async (req, res) => {
     try {
