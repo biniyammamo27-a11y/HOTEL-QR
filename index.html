@@ -27,6 +27,8 @@
         .cart-bar { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); width: 92%; max-width: 500px; background: #16a34a; color: #fff; padding: 13px 16px; border-radius: 14px; display: none; justify-content: space-between; align-items: center; font-weight: 900; box-shadow: 0 10px 25px rgba(0,0,0,0.75); z-index: 90; cursor: pointer; }
         .order-card { background: #1e293b; border-left: 4px solid #facc15; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
         .box-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+        .qr-grid-5 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+        .qr-item-card { background: #fff; color: #0f172a; padding: 10px; border-radius: 12px; text-align: center; }
         .inp { width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 12.5px; margin-bottom: 8px; }
         .hidden { display: none !important; }
     </style>
@@ -35,13 +37,13 @@
 
 <div class="top-bar">
     <div>
-        <div id="header-cafe-name" style="font-weight:900; font-size:14px; color:#4ade80;">☕ ዜማ ዲጂታል ሜኑ</div>
+        <div id="header-cafe-name" style="font-weight:900; font-size:13.5px; color:#4ade80;">☕ ዜማ ዲጂታል ሜኑ</div>
         <div style="font-size:10px; color:#94a3b8;">QR Smart Ordering</div>
     </div>
     <div class="mode-tabs">
         <button class="mode-btn active" onclick="switchView('customer', this)">📱 ደንበኛ</button>
         <button class="mode-btn" onclick="switchView('kitchen', this)">👨‍🍳 ኩሽና (<span id="k-badge">0</span>)</button>
-        <button class="mode-btn" onclick="switchView('qr', this)">📷 QR</button>
+        <button class="mode-btn" onclick="switchView('qr', this)">📷 5 QR</button>
         <button class="mode-btn" onclick="switchView('super', this)">👑</button>
     </div>
 </div>
@@ -50,7 +52,7 @@
     <div class="box-card" style="border-color:#ef4444;">
         <div style="font-size:44px; margin-bottom:8px;">⛔</div>
         <h3 style="color:#f87171; margin-bottom:6px;">አገልግሎቱ ለጊዜው ታግዷል</h3>
-        <p style="font-size:13px; color:#cbd5e1;">የዚህ ካፌ ወርሃዊ የዲጂታል ሜኑ ክፍያ ስላለቀ አገልግሎቱ ተቋርጧል። እባክዎ አስተዳዳሪውን ያግኙ።</p>
+        <p style="font-size:13px; color:#cbd5e1;">የዚህ ድርጅት ወርሃዊ ክፍያ ስላለቀ አገልግሎቱ ተቋርጧል።</p>
     </div>
 </div>
 
@@ -58,7 +60,7 @@
     <div class="table-badge">
         <div>
             <div style="font-size:11px; color:#86efac;">እንኳን ደህና መጡ!</div>
-            <div style="font-weight:900; font-size:16px;">🪑 ጠረጴዛ ቁጥር #<span id="active-table-num">5</span></div>
+            <div style="font-weight:900; font-size:16px;">🪑 ጠረጴዛ ቁጥር #<span id="active-table-num">1</span></div>
         </div>
         <span style="background:#22c55e; color:#052e16; font-size:11px; font-weight:900; padding:4px 10px; border-radius:20px;">● LIVE</span>
     </div>
@@ -81,15 +83,13 @@
 <div id="view-kitchen" class="container hidden">
     <div id="kitchen-lock-box" class="box-card" style="text-align:center;">
         <h3 style="color:#facc15; margin-bottom:8px;">🔒 የኩሽና መግቢያ (PIN)</h3>
-        <p style="font-size:12px; color:#94a3b8; margin-bottom:10px;">የካፌውን የኩሽና PIN ያስገቡ (Demo PIN: 1234)</p>
+        <p style="font-size:12px; color:#94a3b8; margin-bottom:10px;">የኩሽና የይለፍ ቃል ያስገቡ</p>
         <input type="password" id="kitchen-pin-inp" class="inp" placeholder="PIN ያስገቡ..." style="text-align:center; max-width:200px;">
         <br><button class="add-btn" style="max-width:200px;" onclick="unlockKitchen()">🔓 ክፈት</button>
     </div>
 
     <div id="kitchen-unlocked-area" class="hidden">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <h3 style="color:#facc15; font-size:15px;">👨‍🍳 የቀጥታ ትዕዛዞች (Sound Active 🔔)</h3>
-        </div>
+        <h3 style="color:#facc15; font-size:15px; margin-bottom:10px;">👨‍🍳 የቀጥታ ትዕዛዞች (Sound Active 🔔)</h3>
         <div id="kitchen-orders-list"></div>
 
         <div class="box-card" style="margin-top:16px;">
@@ -109,33 +109,26 @@
     </div>
 </div>
 
-<div id="view-qr" class="container hidden" style="text-align:center;">
-    <h3 style="color:#38bdf8; margin-bottom:10px; font-size:15px;">📷 የጠረጴዛ QR Code ማተሚያ</h3>
-    <div class="box-card">
-        <label style="font-size:12px; color:#cbd5e1;">የጠረጴዛ ቁጥር ያስገቡ፦</label><br>
-        <input type="number" id="qr-table-inp" value="5" min="1" max="200" oninput="generateTableQR()" style="margin:8px 0 14px 0; padding:8px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; width:120px; text-align:center; font-weight:900;">
-        <div style="background:#fff; padding:14px; border-radius:12px; width:fit-content; margin:0 auto;">
-            <img id="qr-preview-img" src="" alt="Table QR" style="width:190px; height:190px; display:block;">
-        </div>
-        <div id="qr-label-txt" style="margin-top:10px; font-weight:900; color:#facc15;">ጠረጴዛ #5 — Scan to Order</div>
-    </div>
+<div id="view-qr" class="container hidden">
+    <h3 style="color:#38bdf8; margin-bottom:8px; font-size:15px; text-align:center;">📷 የ 5 ጠረጴዛዎች QR Code (1 - 5)</h3>
+    <div id="qr-5-tables-grid" class="qr-grid-5"></div>
 </div>
 
 <div id="view-super" class="container hidden">
-    <h3 style="color:#facc15; margin-bottom:10px;">👑 ዋና አድሚን (Subscription Control)</h3>
+    <h3 style="color:#facc15; margin-bottom:10px;">👑 ዋና አድሚን (2 ድርጅቶች መቆጣጠሪያ)</h3>
     <div class="box-card">
-        <input type="password" id="super-key-inp" class="inp" placeholder="Super Admin Key (bini2026)">
-        <button class="add-btn" onclick="loadSuperCafes()">🔑 ካፌዎችን አሳይ</button>
+        <input type="password" id="super-key-inp" class="inp" placeholder="የአድሚን ፓስወርድ ያስገቡ">
+        <button class="add-btn" onclick="loadSuperCafes()">🔑 ድርጅቶችን ክፈት</button>
     </div>
     <div id="super-admin-panel" class="hidden">
-        <div class="box-card">
-            <div style="font-weight:900; color:#4ade80; margin-bottom:8px;">➕ አዲስ ካፌ መዝግብ</div>
-            <input type="text" id="new-cafe-name" class="inp" placeholder="የካፌው ስም (ምሳሌ፡ ቶሞካ ካፌ)">
-            <input type="text" id="new-cafe-slug" class="inp" placeholder="የሊንክ መለያ (ምሳሌ፡ tomoca)">
-            <input type="text" id="new-cafe-pin" class="inp" placeholder="የኩሽና PIN (ምሳሌ፡ 4321)">
-            <button class="add-btn" onclick="registerNewCafe()">✅ ካፌውን ፍጠር</button>
-        </div>
         <div id="super-cafes-list"></div>
+        <div class="box-card">
+            <div style="font-weight:900; color:#4ade80; margin-bottom:8px;">➕ ተጨማሪ ድርጅት መዝግብ</div>
+            <input type="text" id="new-cafe-name" class="inp" placeholder="የድርጅቱ ስም">
+            <input type="text" id="new-cafe-slug" class="inp" placeholder="የሊንክ መለያ (ምሳሌ፡ cafe3)">
+            <input type="text" id="new-cafe-pin" class="inp" value="162127" placeholder="የኩሽና PIN">
+            <button class="add-btn" onclick="registerNewCafe()">✅ ድርጅቱን ፍጠር</button>
+        </div>
     </div>
 </div>
 
@@ -146,10 +139,9 @@
 <script>
 const urlParams = new URLSearchParams(window.location.search);
 const cafeSlug = (urlParams.get('cafe') || 'demo').toLowerCase();
-const tableNum = urlParams.get('table') || '5';
+const tableNum = urlParams.get('table') || '1';
 
 document.getElementById('active-table-num').innerText = tableNum;
-document.getElementById('qr-table-inp').value = tableNum;
 
 let MENU_ITEMS = [];
 let cart = [];
@@ -328,24 +320,34 @@ async function addNewMenuItem() {
     alert(`✅ "${name}" ወደ ሜኑ ተጨምሯል!`);
 }
 
-function generateTableQR() {
-    const t = document.getElementById('qr-table-inp').value || '1';
-    const baseUrl = `${window.location.origin}/?cafe=${cafeSlug}&table=${t}`;
-    document.getElementById('qr-preview-img').src = `https://qrserver.com{encodeURIComponent(baseUrl)}`;
-    document.getElementById('qr-label-txt').innerText = `${cafeSlug.toUpperCase()} — ጠረጴዛ #${t}`;
+function generate5TablesQR() {
+    const grid = document.getElementById('qr-5-tables-grid');
+    let html = '';
+    for (let t = 1; t <= 5; t++) {
+        const targetUrl = `${window.location.origin}/?cafe=${cafeSlug}&table=${t}`;
+        const qrImgUrl = `https://qrserver.com{encodeURIComponent(targetUrl)}`;
+        html += `
+            <div class="qr-item-card">
+                <img src="${qrImgUrl}" alt="Table ${t}" style="width:130px; height:130px; margin:0 auto; display:block;">
+                <div style="font-weight:900; font-size:13px; margin-top:6px;">🪑 ጠረጴዛ #${t}</div>
+                <div style="font-size:10px; color:#475569;">${cafeSlug.toUpperCase()}</div>
+            </div>
+        `;
+    }
+    grid.innerHTML = html;
 }
 
 async function loadSuperCafes() {
     const key = document.getElementById('super-key-inp').value.trim();
     const res = await fetch('/api/super-admin/cafes', { headers: { 'x-super-key': key } });
     const data = await res.json();
-    if (!data.success) return alert('❌ የተሳሳተ Super Key!');
+    if (!data.success) return alert('❌ የተሳሳተ የአድሚን ፓስወርድ!');
     document.getElementById('super-admin-panel').classList.remove('hidden');
     document.getElementById('super-cafes-list').innerHTML = data.cafes.map(c => `
         <div class="box-card" style="display:flex; justify-content:space-between; align-items:center;">
             <div>
-                <div style="font-weight:900; color:#facc15;">${c.cafe_name} (${c.slug})</div>
-                <div style="font-size:11px; color:#94a3b8;">PIN: ${c.kitchen_pin} | ሊንክ: /?cafe=${c.slug}&table=1</div>
+                <div style="font-weight:900; color:#facc15;">${c.cafe_name}</div>
+                <div style="font-size:11px; color:#94a3b8;">PIN: ${c.kitchen_pin} | <a href="/?cafe=${c.slug}&table=1" style="color:#38bdf8;">ድርጅቱን ክፈት ➔</a></div>
             </div>
             <button onclick="toggleCafeStatus('${c.slug}')" style="background:${c.is_active ? '#ef4444' : '#22c55e'}; color:#fff; border:none; padding:6px 10px; border-radius:8px; font-weight:800; font-size:11px; cursor:pointer;">
                 ${c.is_active ? '⛔ አግድ' : '✅ ክፈት'}
@@ -361,13 +363,13 @@ async function registerNewCafe() {
     const pin = document.getElementById('new-cafe-pin').value.trim();
     const res = await fetch('/api/super-admin/cafes', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-super-key': key },
         body: JSON.stringify({ cafeName, slug, pin })
     });
     const data = await res.json();
     if (data.success) {
         loadSuperCafes();
-        alert('✅ አዲሱ ካፌ ተመዝግቧል!');
+        alert('✅ አዲሱ ድርጅት ተመዝግቧል!');
     } else {
         alert(data.message || '❌ ስህተት!');
     }
@@ -388,7 +390,7 @@ function switchView(view, btn) {
     btn.classList.add('active');
     ['customer', 'kitchen', 'qr', 'super'].forEach(v => document.getElementById('view-' + v).classList.add('hidden'));
     document.getElementById('view-' + view).classList.remove('hidden');
-    if (view === 'qr') generateTableQR();
+    if (view === 'qr') generate5TablesQR();
     if (view === 'kitchen') loadKitchenOrders();
 }
 
