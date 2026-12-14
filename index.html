@@ -287,18 +287,40 @@ async function addNewMenuItem() {
     const price = Number(document.getElementById('new-item-price').value);
     const cat = document.getElementById('new-item-cat').value;
     const imageUrl = document.getElementById('new-item-img').value.trim();
-    if (!name || !price) return alert('⚠️ የምግብ ስም እና ዋጋ ያስገቡ!');
+
+    if (!name || !price || price <= 0) {
+        return alert('⚠️ እባክዎ የምግብ ስም እና ትክክለኛ ዋጋ ያስገቡ!');
+    }
+
     const icons = { FOOD: '🍽️', HOT: '☕', JUICE: '🥤' };
-    await fetch(`/api/cafe/${cafeSlug}/menu`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pin: verifiedPin, name, price, cat, imageUrl, icon: icons[cat] || '🍽️' })
-    });
-    document.getElementById('new-item-name').value = '';
-    document.getElementById('new-item-price').value = '';
-    document.getElementById('new-item-img').value = '';
-    initCafe();
-    alert(`✅ "${name}" ወደ ሜኑ ተጨምሯል!`);
+    try {
+        const res = await fetch(`/api/cafe/${cafeSlug}/menu`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                pin: verifiedPin,
+                name,
+                price,
+                cat,
+                imageUrl,
+                icon: icons[cat] || '🍽️'
+            })
+        });
+        const data = await res.json();
+        if (!data.success) {
+            return alert(data.message || '❌ ምግቡን መመዝገብ አልተቻለም!');
+        }
+
+        document.getElementById('new-item-name').value = '';
+        document.getElementById('new-item-price').value = '';
+        document.getElementById('new-item-img').value = '';
+        await initCafe();
+        alert(`✅ "${name}" (${price} ETB) ወደ ሜኑ ተጨምሯል!`);
+    } catch (e) {
+        alert('❌ የኔትወርክ ስህተት ተፈጥሯል!');
+    }
 }
+
 function generate5TablesQR() {
     const grid = document.getElementById('qr-5-tables-grid');
     let html = '';
