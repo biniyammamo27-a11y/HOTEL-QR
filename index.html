@@ -1,31 +1,160 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZemaMenu - Smart Cafe QR System</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: #0f172a; color: #f8fafc; padding-bottom: 95px; }
+        .top-bar { background: #1e293b; padding: 11px 14px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid #334155; position: sticky; top: 0; z-index: 50; }
+        .mode-tabs { display: flex; gap: 4px; background: #0f172a; padding: 4px; border-radius: 10px; }
+        .mode-btn { border: none; padding: 6px 8px; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer; background: transparent; color: #94a3b8; }
+        .mode-btn.active { background: #22c55e; color: #052e16; }
+        .container { max-width: 540px; margin: 0 auto; padding: 14px; }
+        .table-badge { background: linear-gradient(135deg, #065f46, #0f172a); border: 1px solid #22c55e; border-radius: 14px; padding: 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .quick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+        .action-btn { background: #1e293b; border: 1px solid #38bdf8; color: #38bdf8; padding: 10px; border-radius: 10px; font-weight: 800; font-size: 12px; cursor: pointer; }
+        .cat-row { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 14px; padding-bottom: 4px; }
+        .cat-pill { background: #1e293b; border: 1px solid #334155; color: #cbd5e1; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+        .cat-pill.active { background: #facc15; color: #1e1b4b; border-color: #facc15; }
+        .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .menu-card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; }
+        .menu-media { height: 105px; background: #020617; display: flex; align-items: center; justify-content: center; font-size: 42px; overflow: hidden; }
+        .menu-media img { width: 100%; height: 100%; object-fit: cover; }
+        .menu-info { padding: 10px; }
+        .add-btn { width: 100%; background: #22c55e; color: #052e16; border: none; padding: 8px; border-radius: 8px; font-weight: 900; font-size: 12px; cursor: pointer; margin-top: 8px; }
+        .cart-bar { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); width: 92%; max-width: 500px; background: #16a34a; color: #fff; padding: 13px 16px; border-radius: 14px; display: none; justify-content: space-between; align-items: center; font-weight: 900; box-shadow: 0 10px 25px rgba(0,0,0,0.75); z-index: 90; cursor: pointer; }
+        .order-card { background: #1e293b; border-left: 4px solid #facc15; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+        .box-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+        .qr-grid-5 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+        .qr-item-card { background: #fff; color: #0f172a; padding: 12px 10px; border-radius: 12px; text-align: center; }
+        .inp { width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 12.5px; margin-bottom: 8px; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="top-bar">
+    <div>
+        <div id="header-cafe-name" style="font-weight:900; font-size:13.5px; color:#4ade80;">☕ ዜማ ዲጂታል ሜኑ</div>
+        <div style="font-size:10px; color:#94a3b8;">QR Smart Ordering</div>
+    </div>
+    <div class="mode-tabs">
+        <button class="mode-btn active" onclick="switchView('customer', this)">📱 ደንበኛ</button>
+        <button class="mode-btn" onclick="switchView('kitchen', this)">👨‍🍳 ኩሽና (<span id="k-badge">0</span>)</button>
+        <button class="mode-btn" onclick="switchView('qr', this)">📷 5 QR</button>
+        <button class="mode-btn" onclick="switchView('super', this)">👑</button>
+    </div>
+</div>
+
+<div id="suspended-screen" class="container hidden" style="text-align:center; padding-top:40px;">
+    <div class="box-card" style="border-color:#ef4444;">
+        <div style="font-size:44px; margin-bottom:8px;">⛔</div>
+        <h3 style="color:#f87171; margin-bottom:6px;">አገልግሎቱ ለጊዜው ታግዷል</h3>
+        <p style="font-size:13px; color:#cbd5e1;">የዚህ ድርጅት ወርሃዊ ክፍያ ስላለቀ አገልግሎቱ ተቋርጧል።</p>
+    </div>
+</div>
+
+<div id="view-customer" class="container">
+    <div class="table-badge">
+        <div>
+            <div style="font-size:11px; color:#86efac;">እንኳን ደህና መጡ!</div>
+            <div style="font-weight:900; font-size:16px;">🪑 ጠረጴዛ ቁጥር #<span id="active-table-num">1</span></div>
+        </div>
+        <span style="background:#22c55e; color:#052e16; font-size:11px; font-weight:900; padding:4px 10px; border-radius:20px;">● LIVE</span>
+    </div>
+
+    <div class="quick-actions">
+        <button class="action-btn" onclick="callWaiter('🔔 አስተናጋጅ ይፈለጋል')">🔔 አስተናጋጅ ጥራ</button>
+        <button class="action-btn" style="border-color:#facc15; color:#facc15;" onclick="callWaiter('🧾 ሂሳብ (Bill) ይዘጋጅ')">🧾 ሂሳብ አምጣ</button>
+    </div>
+
+    <div class="cat-row">
+        <button class="cat-pill active" onclick="filterCat('ALL', this)">ሁሉም</button>
+        <button class="cat-pill" onclick="filterCat('HOT', this)">☕ ትኩስ መጠጥ</button>
+        <button class="cat-pill" onclick="filterCat('FOOD', this)">🍔 ምግብ</button>
+        <button class="cat-pill" onclick="filterCat('JUICE', this)">🥤 ጁስ እና ለስላሳ</button>
+    </div>
+
+    <div id="menu-list" class="menu-grid"></div>
+</div>
+
+<div id="view-kitchen" class="container hidden">
+    <div id="kitchen-lock-box" class="box-card" style="text-align:center;">
+        <h3 style="color:#facc15; margin-bottom:8px;">🔒 የኩሽና መግቢያ (PIN)</h3>
+        <p style="font-size:12px; color:#94a3b8; margin-bottom:10px;">የኩሽና የይለፍ ቃል ያስገቡ (162127)</p>
+        <input type="password" id="kitchen-pin-inp" class="inp" placeholder="PIN ያስገቡ..." style="text-align:center; max-width:200px;">
+        <br><button class="add-btn" style="max-width:200px;" onclick="unlockKitchen()">🔓 ክፈት</button>
+    </div>
+
+    <div id="kitchen-unlocked-area" class="hidden">
+        <h3 style="color:#facc15; font-size:15px; margin-bottom:10px;">👨‍🍳 የቀጥታ ትዕዛዞች (Sound Active 🔔)</h3>
+        <div id="kitchen-orders-list"></div>
+
+        <div class="box-card" style="margin-top:16px;">
+            <div style="font-weight:900; font-size:13px; color:#38bdf8; margin-bottom:8px;">➕ አዲስ ምግብ እና ፎቶ ወደ ሜኑ ጨምር</div>
+            <input type="text" id="new-item-name" class="inp" placeholder="የምግብ ስም (ምሳሌ፡ ስፔሻል ፒዛ)">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <input type="number" id="new-item-price" class="inp" placeholder="ዋጋ (ETB)">
+                <select id="new-item-cat" class="inp">
+                    <option value="FOOD">🍔 ምግብ</option>
+                    <option value="HOT">☕ ትኩስ መጠጥ</option>
+                    <option value="JUICE">🥤 ጁስ</option>
+                </select>
+            </div>
+            <input type="text" id="new-item-img" class="inp" placeholder="የምግቡ ፎቶ ሊንክ (Image URL - አማራጭ)">
+            <button class="add-btn" onclick="addNewMenuItem()">✅ ሜኑ ላይ መዝግብ</button>
+        </div>
+    </div>
+</div>
+
+<div id="view-qr" class="container hidden">
+    <h3 style="color:#38bdf8; margin-bottom:8px; font-size:15px; text-align:center;">📷 የ 5 ጠረጴዛዎች QR Code (1 - 5)</h3>
+    <div id="qr-5-tables-grid" class="qr-grid-5"></div>
+</div>
+
+<div id="view-super" class="container hidden">
+    <h3 style="color:#facc15; margin-bottom:10px;">👑 ዋና አድሚን (ድርጅቶች መቆጣጠሪያ)</h3>
+    <div class="box-card">
+        <input type="password" id="super-key-inp" class="inp" placeholder="የአድሚን ፓስወርድ ያስገቡ (162127)">
+        <button class="add-btn" onclick="loadSuperCafes()">🔑 ድርጅቶችን ክፈት</button>
+    </div>
+    <div id="super-admin-panel" class="hidden">
+        <div id="super-cafes-list"></div>
+        <div class="box-card">
+            <div style="font-weight:900; color:#4ade80; margin-bottom:8px;">➕ ተጨማሪ ድርጅት መዝግብ</div>
+            <input type="text" id="new-cafe-name" class="inp" placeholder="የድርጅቱ ስም">
+            <input type="text" id="new-cafe-slug" class="inp" placeholder="የሊንክ መለያ (ምሳሌ፡ cafe3)">
+            <input type="text" id="new-cafe-pin" class="inp" value="162127" placeholder="የኩሽና PIN">
+            <button class="add-btn" onclick="registerNewCafe()">✅ ድርጅቱን ፍጠር</button>
+        </div>
+    </div>
+</div>
+
+<div id="cart-bar" class="cart-bar" onclick="submitCustomerOrder()">
+    <span>🛒 <span id="cart-count">0</span> ትዕዛዝ ይላክ</span>
+    <span><span id="cart-total">0</span> ETB ➔</span>
+</div>
 <script>
 const urlParams = new URLSearchParams(window.location.search);
 const cafeSlug = (urlParams.get('cafe') || 'demo').toLowerCase();
 const tableNum = urlParams.get('table') || '1';
+document.getElementById('active-table-num').innerText = tableNum;
 
-const tableEl = document.getElementById('active-table-num');
-if (tableEl) tableEl.innerText = tableNum;
-
-let MENU_ITEMS = [];
-let cart = [];
-let currentCat = 'ALL';
-let verifiedPin = '';
-let lastOrderCount = 0;
+let MENU_ITEMS = [], cart = [], currentCat = 'ALL', verifiedPin = '', lastOrderCount = 0;
 
 function playKitchenBell() {
     try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
         osc.type = 'sine';
         osc.frequency.setValueAtTime(880, ctx.currentTime);
         osc.frequency.exponentialRampToValueAtTime(520, ctx.currentTime + 0.45);
         gain.gain.setValueAtTime(0.3, ctx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.5);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.5);
     } catch (e) {}
 }
 
@@ -49,13 +178,10 @@ async function initCafe() {
 
 function renderMenu() {
     const box = document.getElementById('menu-list');
-    if (!box) return;
     const filtered = currentCat === 'ALL' ? MENU_ITEMS : MENU_ITEMS.filter(m => m.cat === currentCat);
     box.innerHTML = filtered.map(item => `
         <div class="menu-card">
-            <div class="menu-media">
-                ${item.image_url ? `<img src="${item.image_url}" alt="${item.name}">` : item.icon}
-            </div>
+            <div class="menu-media">${item.image_url ? `<img src="${item.image_url}" alt="${item.name}">` : item.icon}</div>
             <div class="menu-info">
                 <div style="font-weight:800; font-size:13.5px;">${item.name}</div>
                 <div style="color:#facc15; font-weight:900; font-size:13px; margin-top:3px;">${Number(item.price)} ETB</div>
@@ -76,8 +202,7 @@ function addToCart(id) {
     const item = MENU_ITEMS.find(x => x.id === id);
     if (!item) return;
     cart.push(item);
-    const bar = document.getElementById('cart-bar');
-    bar.style.display = 'flex';
+    document.getElementById('cart-bar').style.display = 'flex';
     document.getElementById('cart-count').innerText = cart.length;
     document.getElementById('cart-total').innerText = cart.reduce((s, x) => s + Number(x.price), 0);
 }
@@ -87,8 +212,7 @@ async function submitCustomerOrder() {
     const total = cart.reduce((s, x) => s + Number(x.price), 0) + ' ETB';
     const text = cart.map(x => x.name).join(', ');
     await fetch(`/api/cafe/${cafeSlug}/orders`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ table: document.getElementById('active-table-num').innerText, text, total })
     });
     cart = [];
@@ -98,8 +222,7 @@ async function submitCustomerOrder() {
 
 async function callWaiter(msg) {
     await fetch(`/api/cafe/${cafeSlug}/orders`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ table: document.getElementById('active-table-num').innerText, text: msg, total: '🔔 ጥሪ (Alert)' })
     });
     alert(`✅ ለጠረጴዛ #${document.getElementById('active-table-num').innerText} መልዕክት ተልኳል!`);
@@ -108,8 +231,7 @@ async function callWaiter(msg) {
 async function unlockKitchen() {
     const pin = document.getElementById('kitchen-pin-inp').value.trim();
     const res = await fetch(`/api/cafe/${cafeSlug}/verify-pin`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ pin })
     });
     const data = await res.json();
@@ -119,9 +241,7 @@ async function unlockKitchen() {
         document.getElementById('kitchen-unlocked-area').classList.remove('hidden');
         playKitchenBell();
         loadKitchenOrders();
-    } else {
-        alert(data.message || '❌ የተሳሳተ PIN!');
-    }
+    } else alert('❌ የተሳሳተ PIN!');
 }
 
 async function loadKitchenOrders() {
@@ -133,7 +253,6 @@ async function loadKitchenOrders() {
         document.getElementById('k-badge').innerText = data.orders.length;
         if (data.orders.length > lastOrderCount) playKitchenBell();
         lastOrderCount = data.orders.length;
-
         const list = document.getElementById('kitchen-orders-list');
         if (data.orders.length === 0) {
             list.innerHTML = '<div style="color:#94a3b8; font-size:13px;">ገና ምንም አዲስ ትዕዛዝ አልመጣም።</div>';
@@ -157,8 +276,7 @@ async function loadKitchenOrders() {
 
 async function completeOrder(id) {
     await fetch(`/api/cafe/${cafeSlug}/orders/complete`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id })
     });
     loadKitchenOrders();
@@ -172,8 +290,7 @@ async function addNewMenuItem() {
     if (!name || !price) return alert('⚠️ የምግብ ስም እና ዋጋ ያስገቡ!');
     const icons = { FOOD: '🍽️', HOT: '☕', JUICE: '🥤' };
     await fetch(`/api/cafe/${cafeSlug}/menu`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ pin: verifiedPin, name, price, cat, imageUrl, icon: icons[cat] || '🍽️' })
     });
     document.getElementById('new-item-name').value = '';
@@ -183,20 +300,13 @@ async function addNewMenuItem() {
     alert(`✅ "${name}" ወደ ሜኑ ተጨምሯል!`);
 }
 function generate5TablesQR() {
-    const qrView = document.getElementById('view-qr');
-    let grid = document.getElementById('qr-5-tables-grid');
-    if (!grid && qrView) {
-        qrView.innerHTML = '<h3 style="color:#38bdf8; margin-bottom:8px; font-size:15px; text-align:center;">📷 የ 5 ጠረጴዛዎች QR Code (1 - 5)</h3><div id="qr-5-tables-grid" class="qr-grid-5"></div>';
-        grid = document.getElementById('qr-5-tables-grid');
-    }
-    if (!grid) return;
-
+    const grid = document.getElementById('qr-5-tables-grid');
     let html = '';
     for (let t = 1; t <= 5; t++) {
         const directLink = `${window.location.origin}/?cafe=${cafeSlug}&table=${t}`;
         const localQrImg = `/api/qr?text=${encodeURIComponent(directLink)}`;
         html += `
-            <div class="qr-item-card" style="background:#fff; color:#0f172a; padding:12px 10px; border-radius:12px; text-align:center;">
+            <div class="qr-item-card">
                 <img src="${localQrImg}" alt="Table ${t}" style="width:140px; height:140px; margin:0 auto; display:block; border-radius:6px;">
                 <div style="font-weight:900; font-size:13px; margin-top:8px;">🪑 ጠረጴዛ #${t}</div>
                 <div style="font-size:10px; color:#475569; margin-bottom:5px;">${cafeSlug.toUpperCase()}</div>
@@ -232,24 +342,18 @@ async function registerNewCafe() {
     const slug = document.getElementById('new-cafe-slug').value.trim();
     const pin = document.getElementById('new-cafe-pin').value.trim();
     const res = await fetch('/api/super-admin/cafes', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-super-key': key },
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-super-key': key },
         body: JSON.stringify({ cafeName, slug, pin })
     });
     const data = await res.json();
-    if (data.success) {
-        loadSuperCafes();
-        alert('✅ አዲሱ ድርጅት ተመዝግቧል!');
-    } else {
-        alert(data.message || '❌ ስህተት!');
-    }
+    if (data.success) { loadSuperCafes(); alert('✅ አዲሱ ድርጅት ተመዝግቧል!'); }
+    else alert(data.message || '❌ ስህተት!');
 }
 
 async function toggleCafeStatus(slug) {
     const key = document.getElementById('super-key-inp').value.trim();
     await fetch('/api/super-admin/toggle', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-super-key': key },
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-super-key': key },
         body: JSON.stringify({ slug })
     });
     loadSuperCafes();
@@ -258,12 +362,8 @@ async function toggleCafeStatus(slug) {
 function switchView(view, btn) {
     document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
-    ['customer', 'kitchen', 'qr', 'super'].forEach(v => {
-        const el = document.getElementById('view-' + v);
-        if (el) el.classList.add('hidden');
-    });
-    const target = document.getElementById('view-' + view);
-    if (target) target.classList.remove('hidden');
+    ['customer', 'kitchen', 'qr', 'super'].forEach(v => document.getElementById('view-' + v).classList.add('hidden'));
+    document.getElementById('view-' + view).classList.remove('hidden');
     if (view === 'qr') generate5TablesQR();
     if (view === 'kitchen') loadKitchenOrders();
 }
