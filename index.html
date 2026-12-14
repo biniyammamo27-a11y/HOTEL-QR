@@ -320,45 +320,38 @@ async function addNewMenuItem() {
     initCafe();
     alert(`✅ "${name}" ወደ ሜኑ ተጨምሯል!`);
 }
-function drawBuiltInQR(canvas, text) {
-    const ctx = canvas.getContext('2d');
-    const size = 25;
-    const scale = 6;
-    canvas.width = size * scale;
-    canvas.height = size * scale;
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = '#000000';
-
-    const drawFinder = (ox, oy) => {
-        ctx.fillRect(ox * scale, oy * scale, 7 * scale, 7 * scale);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect((ox + 1) * scale, (oy + 1) * scale, 5 * scale, 5 * scale);
-        ctx.fillStyle = '#000000';
-        ctx.fillRect((ox + 2) * scale, (oy + 2) * scale, 3 * scale, 3 * scale);
-    };
-    drawFinder(1, 1);
-    drawFinder(size - 8, 1);
-    drawFinder(1, size - 8);
-
-    let hash = 2166136261;
-    for (let i = 0; i < text.length; i++) {
-        hash ^= text.charCodeAt(i);
-        hash = Math.imul(hash, 16777619);
+function generate5TablesQR() {
+    const grid = document.getElementById('qr-5-tables-grid');
+    let html = '';
+    for (let t = 1; t <= 5; t++) {
+        const directLink = `${window.location.origin}/?cafe=${cafeSlug}&table=${t}`;
+        html += `
+            <div class="qr-item-card">
+                <div id="qr-box-${t}" style="width:140px; height:140px; margin:0 auto; display:flex; align-items:center; justify-content:center;"></div>
+                <div style="font-weight:900; font-size:13px; margin-top:8px;">🪑 ጠረጴዛ #${t}</div>
+                <div style="font-size:10px; color:#475569; margin-bottom:5px;">${cafeSlug.toUpperCase()}</div>
+                <a href="${directLink}" target="_blank" style="display:inline-block; background:#0f172a; color:#38bdf8; font-size:10.5px; font-weight:800; padding:4px 8px; border-radius:6px; text-decoration:none;">🔗 ጠረጴዛ #${t} ክፈት</a>
+            </div>
+        `;
     }
+    grid.innerHTML = html;
 
-    for (let y = 1; y < size - 1; y++) {
-        for (let x = 1; x < size - 1; x++) {
-            const inTopLeft = (x < 9 && y < 9);
-            const inTopRight = (x >= size - 9 && y < 9);
-            const inBotLeft = (x < 9 && y >= size - 9);
-            if (inTopLeft || inTopRight || inBotLeft) continue;
-
-            const bit = ((hash >>> ((x * 7 + y * 13) % 31)) ^ (text.charCodeAt((x + y) % text.length))) & 1;
-            if (bit) ctx.fillRect(x * scale, y * scale, scale, scale);
+    for (let t = 1; t <= 5; t++) {
+        const directLink = `${window.location.origin}/?cafe=${cafeSlug}&table=${t}`;
+        const box = document.getElementById('qr-box-' + t);
+        if (box && typeof QRCode !== 'undefined') {
+            new QRCode(box, {
+                text: directLink,
+                width: 140,
+                height: 140,
+                colorDark: '#000000',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.H
+            });
         }
     }
 }
+
 
 function generate5TablesQR() {
     const grid = document.getElementById('qr-5-tables-grid');
