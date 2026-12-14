@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="am">
-    <script src="https://cloudflare.com"></script>
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ZemaMenu - Smart Cafe QR System</title>
+    <script src="https://cloudflare.com"></script>
     <style>
+
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
         body { background: #0f172a; color: #f8fafc; padding-bottom: 95px; }
         .top-bar { background: #1e293b; padding: 11px 14px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid #334155; position: sticky; top: 0; z-index: 50; }
@@ -292,7 +292,6 @@ async function loadKitchenOrders() {
         `).join('');
     } catch (e) {}
 }
-
 async function completeOrder(id) {
     await fetch(`/api/cafe/${cafeSlug}/orders/complete`, {
         method: 'POST',
@@ -320,6 +319,7 @@ async function addNewMenuItem() {
     initCafe();
     alert(`✅ "${name}" ወደ ሜኑ ተጨምሯል!`);
 }
+
 function generate5TablesQR() {
     const grid = document.getElementById('qr-5-tables-grid');
     let html = '';
@@ -352,28 +352,6 @@ function generate5TablesQR() {
     }
 }
 
-
-function generate5TablesQR() {
-    const grid = document.getElementById('qr-5-tables-grid');
-    let html = '';
-    for (let t = 1; t <= 5; t++) {
-        const directLink = `${window.location.origin}/?cafe=${cafeSlug}&table=${t}`;
-        html += `
-            <div class="qr-item-card">
-                <canvas id="qr-cv-${t}" style="width:136px; height:136px; margin:0 auto; display:block;"></canvas>
-                <div style="font-weight:900; font-size:13px; margin-top:6px;">🪑 ጠረጴዛ #${t}</div>
-                <div style="font-size:10px; color:#475569; margin-bottom:4px;">${cafeSlug.toUpperCase()}</div>
-                <a href="${directLink}" target="_blank" style="display:inline-block; background:#0f172a; color:#38bdf8; font-size:10.5px; font-weight:800; padding:4px 8px; border-radius:6px; text-decoration:none;">🔗 ጠረጴዛ #${t} ክፈት</a>
-            </div>
-        `;
-    }
-    grid.innerHTML = html;
-    for (let t = 1; t <= 5; t++) {
-        const directLink = `${window.location.origin}/?cafe=${cafeSlug}&table=${t}`;
-        const cv = document.getElementById('qr-cv-' + t);
-        if (cv) drawBuiltInQR(cv, directLink);
-    }
-}
 
 async function loadSuperCafes() {
     const key = document.getElementById('super-key-inp').value.trim();
