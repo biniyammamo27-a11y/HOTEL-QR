@@ -325,10 +325,15 @@ function generate5TablesQR() {
     let html = '';
     for (let t = 1; t <= 5; t++) {
         const targetUrl = `${window.location.origin}/?cafe=${cafeSlug}&table=${t}`;
-        const qrImgUrl = `https://qrserver.com{encodeURIComponent(targetUrl)}`;
+        const encoded = encodeURIComponent(targetUrl);
+        const qrApi1 = `https://qrserver.com{encoded}`;
+        const qrApi2 = `https://quickchart.io{encoded}`;
         html += `
             <div class="qr-item-card">
-                <img src="${qrImgUrl}" alt="Table ${t}" style="width:130px; height:130px; margin:0 auto; display:block;">
+                <img src="${qrApi1}"
+                     onerror="if(!this.dataset.fb){this.dataset.fb='1'; this.src='${qrApi2}';}"
+                     alt="Table ${t}"
+                     style="width:140px; height:140px; margin:0 auto; display:block; border-radius:6px;">
                 <div style="font-weight:900; font-size:13px; margin-top:6px;">🪑 ጠረጴዛ #${t}</div>
                 <div style="font-size:10px; color:#475569;">${cafeSlug.toUpperCase()}</div>
             </div>
@@ -336,6 +341,7 @@ function generate5TablesQR() {
     }
     grid.innerHTML = html;
 }
+
 
 async function loadSuperCafes() {
     const key = document.getElementById('super-key-inp').value.trim();
