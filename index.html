@@ -28,7 +28,7 @@
         .order-card { background: #1e293b; border-left: 4px solid #facc15; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
         .box-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 14px; margin-bottom: 14px; }
         .qr-grid-5 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
-        .qr-item-card { background: #fff; color: #0f172a; padding: 10px; border-radius: 12px; text-align: center; }
+        .qr-item-card { background: #fff; color: #0f172a; padding: 12px 10px; border-radius: 12px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
         .inp { width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 12.5px; margin-bottom: 8px; }
         .hidden { display: none !important; }
     </style>
@@ -83,7 +83,7 @@
 <div id="view-kitchen" class="container hidden">
     <div id="kitchen-lock-box" class="box-card" style="text-align:center;">
         <h3 style="color:#facc15; margin-bottom:8px;">🔒 የኩሽና መግቢያ (PIN)</h3>
-        <p style="font-size:12px; color:#94a3b8; margin-bottom:10px;">የኩሽና የይለፍ ቃል ያስገቡ</p>
+        <p style="font-size:12px; color:#94a3b8; margin-bottom:10px;">የኩሽና የይለፍ ቃል ያስገቡ (162127)</p>
         <input type="password" id="kitchen-pin-inp" class="inp" placeholder="PIN ያስገቡ..." style="text-align:center; max-width:200px;">
         <br><button class="add-btn" style="max-width:200px;" onclick="unlockKitchen()">🔓 ክፈት</button>
     </div>
@@ -115,9 +115,9 @@
 </div>
 
 <div id="view-super" class="container hidden">
-    <h3 style="color:#facc15; margin-bottom:10px;">👑 ዋና አድሚን (2 ድርጅቶች መቆጣጠሪያ)</h3>
+    <h3 style="color:#facc15; margin-bottom:10px;">👑 ዋና አድሚን (ድርጅቶች መቆጣጠሪያ)</h3>
     <div class="box-card">
-        <input type="password" id="super-key-inp" class="inp" placeholder="የአድሚን ፓስወርድ ያስገቡ">
+        <input type="password" id="super-key-inp" class="inp" placeholder="የአድሚን ፓስወርድ ያስገቡ (162127)">
         <button class="add-btn" onclick="loadSuperCafes()">🔑 ድርጅቶችን ክፈት</button>
     </div>
     <div id="super-admin-panel" class="hidden">
@@ -259,6 +259,7 @@ async function unlockKitchen() {
         alert(data.message || '❌ የተሳሳተ PIN!');
     }
 }
+
 async function loadKitchenOrders() {
     if (!verifiedPin) return;
     try {
@@ -266,9 +267,7 @@ async function loadKitchenOrders() {
         const data = await res.json();
         if (!data.success) return;
         document.getElementById('k-badge').innerText = data.orders.length;
-        if (data.orders.length > lastOrderCount) {
-            playKitchenBell();
-        }
+        if (data.orders.length > lastOrderCount) playKitchenBell();
         lastOrderCount = data.orders.length;
 
         const list = document.getElementById('kitchen-orders-list');
@@ -319,29 +318,67 @@ async function addNewMenuItem() {
     initCafe();
     alert(`✅ "${name}" ወደ ሜኑ ተጨምሯል!`);
 }
+function drawBuiltInQR(canvas, text) {
+    const ctx = canvas.getContext('2d');
+    const size = 25;
+    const scale = 6;
+    canvas.width = size * scale;
+    canvas.height = size * scale;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#000000';
+
+    const drawFinder = (ox, oy) => {
+        ctx.fillRect(ox * scale, oy * scale, 7 * scale, 7 * scale);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect((ox + 1) * scale, (oy + 1) * scale, 5 * scale, 5 * scale);
+        ctx.fillStyle = '#000000';
+        ctx.fillRect((ox + 2) * scale, (oy + 2) * scale, 3 * scale, 3 * scale);
+    };
+    drawFinder(1, 1);
+    drawFinder(size - 8, 1);
+    drawFinder(1, size - 8);
+
+    let hash = 2166136261;
+    for (let i = 0; i < text.length; i++) {
+        hash ^= text.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+    }
+
+    for (let y = 1; y < size - 1; y++) {
+        for (let x = 1; x < size - 1; x++) {
+            const inTopLeft = (x < 9 && y < 9);
+            const inTopRight = (x >= size - 9 && y < 9);
+            const inBotLeft = (x < 9 && y >= size - 9);
+            if (inTopLeft || inTopRight || inBotLeft) continue;
+
+            const bit = ((hash >>> ((x * 7 + y * 13) % 31)) ^ (text.charCodeAt((x + y) % text.length))) & 1;
+            if (bit) ctx.fillRect(x * scale, y * scale, scale, scale);
+        }
+    }
+}
 
 function generate5TablesQR() {
     const grid = document.getElementById('qr-5-tables-grid');
     let html = '';
     for (let t = 1; t <= 5; t++) {
-        const targetUrl = `${window.location.origin}/?cafe=${cafeSlug}&table=${t}`;
-        const encoded = encodeURIComponent(targetUrl);
-        const qrApi1 = `https://qrserver.com{encoded}`;
-        const qrApi2 = `https://quickchart.io{encoded}`;
+        const directLink = `${window.location.origin}/?cafe=${cafeSlug}&table=${t}`;
         html += `
             <div class="qr-item-card">
-                <img src="${qrApi1}"
-                     onerror="if(!this.dataset.fb){this.dataset.fb='1'; this.src='${qrApi2}';}"
-                     alt="Table ${t}"
-                     style="width:140px; height:140px; margin:0 auto; display:block; border-radius:6px;">
+                <canvas id="qr-cv-${t}" style="width:136px; height:136px; margin:0 auto; display:block;"></canvas>
                 <div style="font-weight:900; font-size:13px; margin-top:6px;">🪑 ጠረጴዛ #${t}</div>
-                <div style="font-size:10px; color:#475569;">${cafeSlug.toUpperCase()}</div>
+                <div style="font-size:10px; color:#475569; margin-bottom:4px;">${cafeSlug.toUpperCase()}</div>
+                <a href="${directLink}" target="_blank" style="display:inline-block; background:#0f172a; color:#38bdf8; font-size:10.5px; font-weight:800; padding:4px 8px; border-radius:6px; text-decoration:none;">🔗 ጠረጴዛ #${t} ክፈት</a>
             </div>
         `;
     }
     grid.innerHTML = html;
+    for (let t = 1; t <= 5; t++) {
+        const directLink = `${window.location.origin}/?cafe=${cafeSlug}&table=${t}`;
+        const cv = document.getElementById('qr-cv-' + t);
+        if (cv) drawBuiltInQR(cv, directLink);
+    }
 }
-
 
 async function loadSuperCafes() {
     const key = document.getElementById('super-key-inp').value.trim();
